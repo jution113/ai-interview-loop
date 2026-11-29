@@ -1,6 +1,6 @@
 # ADR-0005: 면접 기록의 로컬 영속 저장과 최종 평가 재시도
 
-- **상태:** 수락됨(Accepted)
+- **상태:** 대체됨(Superseded by ADR-0010) · [새 결정](0010-in-memory-interview-session.md)
 - **영역:** Common
 - **작성일:** 2026-11-24
 - **작성자 / 참여자:** 주성천 / Codex
