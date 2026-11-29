@@ -1,3 +1,22 @@
+import { closeMicrophone, openMicrophone } from './microphone.js';
+
+const testMicrophone = document.querySelector('#test-microphone');
+const microphoneStatus = document.querySelector('#microphone-status');
+
+testMicrophone.addEventListener('click', async () => {
+  testMicrophone.disabled = true;
+  microphoneStatus.textContent = '마이크 권한을 확인하는 중입니다.';
+  try {
+    const stream = await openMicrophone();
+    closeMicrophone(stream);
+    microphoneStatus.textContent = '마이크를 사용할 수 있습니다.';
+  } catch (error) {
+    microphoneStatus.textContent = error.message;
+  } finally {
+    testMicrophone.disabled = false;
+  }
+});
+
 const form = document.querySelector('#setup');
 const application = document.querySelector('#application');
 const research = document.querySelector('#research');

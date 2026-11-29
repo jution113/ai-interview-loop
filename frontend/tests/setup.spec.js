@@ -21,7 +21,7 @@ test('TC-02 starts with both required files and no portfolio', async ({ page }) 
   await expect(page.locator('#application')).toHaveAttribute('required', '');
   await expect(page.locator('#research')).toHaveAttribute('required', '');
   await expect(page.locator('#portfolio')).not.toHaveAttribute('required', '');
-  await expect(page.getByText(/모의 상태 · 실제 마이크/)).toBeVisible();
+  await expect(page.getByText(/마이크 연결과 브라우저 권한/)).toBeVisible();
   await chooseRequiredFiles(page);
   await submit(page);
   await expect(page).toHaveURL(/\/interview\.html\?id=/);
