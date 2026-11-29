@@ -44,4 +44,4 @@
 ## 5. 참고 자료 (References)
 
 - [ADR-0004 · 이전 키 보관 결정](0004-session-api-key.md)
-- [ADR-0005 · 면접 기록과 최종 평가 재시도](0005-interview-record-and-evaluation-retry.md)
+- [ADR-0010 · 면접 세션 메모리 보관과 Markdown 다운로드](0010-in-memory-interview-session.md)
