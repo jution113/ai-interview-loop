@@ -1,3 +1,5 @@
+import { closeMicrophone, createRecorder, openMicrophone } from './microphone.js';
+
 const labels = {
   PREPARING: '준비',
   ANSWERING: '답변',
@@ -20,6 +22,7 @@ const questionNumber = document.querySelector('#question-number');
 const question = document.querySelector('#question');
 const timer = document.querySelector('#timer');
 const capture = document.querySelector('#capture');
+const recordingSummary = document.querySelector('#recording-summary');
 const evaluation = document.querySelector('#evaluation');
 const requestError = document.querySelector('#request-error');
 const answerAction = document.querySelector('#answer-action');
@@ -30,6 +33,92 @@ let id = params.get('id');
 let state;
 let interval;
 let pending = false;
+let audio;
+let recordingClosedFor;
+let latestRecording;
+let retainedAttempt;
+let leaving = false;
+
+async function prepareAudio(questionNumber) {
+  const attempt = { questionNumber };
+  audio = attempt;
+  capture.textContent = '마이크 연결을 확인하는 중입니다.';
+  try {
+    const stream = await openMicrophone();
+    if (audio !== attempt) {
+      closeMicrophone(stream);
+      return;
+    }
+    attempt.stream = stream;
+    if (state.phase === 'ANSWERING') startRecording(attempt);
+  } catch (error) {
+    if (audio === attempt) capture.textContent = error.message;
+  }
+}
+
+function startRecording(attempt) {
+  if (!attempt?.stream || attempt.recorder) return;
+  try {
+    const recorder = createRecorder(attempt.stream);
+    const chunks = [];
+    recorder.addEventListener('dataavailable', event => {
+      if (event.data.size) chunks.push(event.data);
+    });
+    recorder.addEventListener('stop', () => {
+      if (retainedAttempt !== attempt) return;
+      retainedAttempt = undefined;
+      if (chunks.length) {
+        latestRecording = new Blob(chunks, { type: recorder.mimeType });
+        recordingSummary.textContent = `최근 녹음 · ${latestRecording.type || '형식 미확인'} · ${latestRecording.size.toLocaleString('ko-KR')}바이트`;
+        recordingSummary.hidden = false;
+      }
+    }, { once: true });
+    recorder.addEventListener('error', () => {
+      if (audio !== attempt) return;
+      stopAudio();
+      capture.textContent = '답변을 녹음하지 못했습니다.';
+    }, { once: true });
+    recorder.start();
+    attempt.recorder = recorder;
+    capture.textContent = '답변 녹음 중';
+  } catch {
+    stopAudio();
+    capture.textContent = '답변을 녹음하지 못했습니다.';
+  }
+}
+
+function stopAudio(keep = false) {
+  const attempt = audio;
+  audio = undefined;
+  if (!attempt) return;
+  if (keep && attempt.recorder) retainedAttempt = attempt;
+  try {
+    if (attempt.recorder?.state === 'recording') attempt.recorder.stop();
+  } finally {
+    closeMicrophone(attempt.stream);
+  }
+}
+
+function discardRecording() {
+  retainedAttempt = undefined;
+  latestRecording = undefined;
+  recordingSummary.hidden = true;
+}
+
+function updateAudio(preparing, answering) {
+  capture.hidden = !answering;
+  if (state.phase === 'ENDED' || state.phase === 'INTERRUPTED') discardRecording();
+  if (leaving || (!preparing && !answering)) {
+    stopAudio();
+    return;
+  }
+  if (recordingClosedFor === state.questionNumber) return;
+  if (audio?.questionNumber !== state.questionNumber) {
+    stopAudio();
+    void prepareAudio(state.questionNumber);
+  }
+  if (answering) startRecording(audio);
+}
 
 async function request(path, body) {
   const response = await fetch(path, body === undefined ? undefined : {
@@ -58,7 +147,7 @@ function render(current) {
   questionPanel.hidden = !action;
   questionNumber.textContent = `${state.questionNumber}번 질문`;
   question.textContent = state.question;
-  capture.hidden = state.phase !== 'ANSWERING';
+  updateAudio(preparing, answering);
   evaluation.hidden = state.evaluation !== 'REQUESTED';
   end.hidden = questionPanel.hidden;
 
@@ -94,6 +183,7 @@ async function update(load) {
     }
   } catch (error) {
     clearInterval(interval);
+    stopAudio();
     requestError.textContent = error.message;
     requestError.hidden = retry.hidden = false;
   } finally {
@@ -119,10 +209,27 @@ function postEvent(event) {
 }
 
 function send(event) {
+  if (pending) return;
+  if (event === 'FINISH_ANSWER' || event === 'ANSWER_EXPIRED' || event === 'END_INTERVIEW') {
+    recordingClosedFor = state.questionNumber;
+    stopAudio(event !== 'END_INTERVIEW');
+    if (event === 'END_INTERVIEW') discardRecording();
+    capture.textContent = '녹음을 종료했습니다.';
+  }
   return update(() => postEvent(event));
 }
 
 answerAction.addEventListener('click', () => void send(nextActions[state.phase][1]));
 end.addEventListener('click', () => void send('END_INTERVIEW'));
 retry.addEventListener('click', () => void sync());
+window.addEventListener('pagehide', () => {
+  leaving = true;
+  stopAudio();
+  discardRecording();
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  leaving = false;
+  void sync();
+});
 void sync();
