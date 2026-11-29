@@ -5,7 +5,7 @@ async function startFromSetup(page, seconds = '60') {
   const file = { name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional') };
   await page.locator('#application').setInputFiles(file);
   await page.locator('#research').setInputFiles(file);
-  await page.getByLabel('답변 제한 시간').selectOption(seconds);
+  await page.getByRole('radio', { name: new RegExp('^' + seconds + '초') }).check();
   await click(page, '면접 시작');
   await expect(page.locator('#phase')).toHaveText('준비');
 }
