@@ -1,7 +1,6 @@
 const form = document.querySelector('#setup');
 const application = document.querySelector('#application');
 const research = document.querySelector('#research');
-const researchFiles = document.querySelector('#research-files');
 const portfolio = document.querySelector('#portfolio');
 const requiredFiles = [application, research];
 
@@ -26,25 +25,34 @@ function validateSetup() {
 }
 
 for (const field of [...requiredFiles, portfolio]) {
-  const clear = document.getElementById(`${field.id}-clear`);
-  clear.addEventListener('click', () => {
-    field.value = '';
-    field.dispatchEvent(new Event('change'));
-    field.focus();
-  });
+  const list = document.getElementById(`${field.id}-files`);
   field.addEventListener('change', () => {
-    clear.hidden = field.files.length === 0;
+    list.replaceChildren(...Array.from(field.files, (file, index) => {
+      const item = document.createElement('li');
+      const filename = document.createElement('span');
+      filename.textContent = file.name;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'setup-file-remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `${file.name} 삭제`);
+      remove.addEventListener('click', () => {
+        const remaining = new DataTransfer();
+        Array.from(field.files).forEach((selected, position) => {
+          if (position !== index) remaining.items.add(selected);
+        });
+        field.files = remaining.files;
+        field.dispatchEvent(new Event('change'));
+        const next = list.querySelectorAll('button');
+        (next[index] ?? next[index - 1] ?? field).focus();
+      });
+      item.append(filename, remove);
+      return item;
+    }));
     if (submitted) validateSetup();
   });
 }
-
-research.addEventListener('change', () => {
-  researchFiles.replaceChildren(...Array.from(research.files, file => {
-    const item = document.createElement('li');
-    item.textContent = file.name;
-    return item;
-  }));
-});
 
 form.addEventListener('submit', event => {
   submitted = true;
