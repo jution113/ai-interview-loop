@@ -125,6 +125,37 @@ class InterviewFlowTests {
 		}
 	}
 
+	@Test
+	@DisplayName("2.2 TC-03: skipped conversions keep acceptance distinct and cannot request evaluation alone")
+	void skipsUnconvertedAnswers() {
+		MockInterview.State first = send(answering(start(60)), FINISH_ANSWER);
+		MockInterview.State second = send(first, ANALYSIS_SKIPPED);
+		assertEquals(1, second.acceptedAnswers());
+		assertEquals(0, second.convertedAnswers());
+		MockInterview.State stale = send(first, ANALYSIS_COMPLETED);
+		assertEquals(second.version(), stale.version());
+		assertEquals(0, stale.convertedAnswers());
+
+		MockInterview.State last = send(answering(second), FINISH_ANSWER);
+		MockInterview.State completed = send(last, ANALYSIS_SKIPPED);
+		assertEquals(COMPLETED, completed.phase());
+		assertEquals(2, completed.acceptedAnswers());
+		assertEquals(0, completed.convertedAnswers());
+		assertEquals(MockInterview.Evaluation.NOT_REQUESTED, completed.evaluation());
+	}
+
+	@Test
+	@DisplayName("2.2 TC-02: analysis completion is version guarded and counts only once")
+	void countsSuccessfulConversionOnce() {
+		MockInterview.State analyzing = send(answering(start(60)), FINISH_ANSWER);
+		MockInterview.State next = send(analyzing, ANALYSIS_COMPLETED);
+		MockInterview.State duplicate = send(analyzing, ANALYSIS_COMPLETED);
+		assertEquals(next.version(), duplicate.version());
+		assertEquals(PREPARING, duplicate.phase());
+		assertEquals(1, duplicate.acceptedAnswers());
+		assertEquals(1, duplicate.convertedAnswers());
+	}
+
 	private MockInterview.State start(int seconds) {
 		return client.post().body(Map.of("answerSeconds", seconds))
 				.retrieve().body(MockInterview.State.class);

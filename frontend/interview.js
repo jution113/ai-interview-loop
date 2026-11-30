@@ -1,3 +1,4 @@
+import { simulateStt } from './mock-stt.js';
 import { closeMicrophone, createRecorder, openMicrophone } from './microphone.js';
 
 const labels = {
@@ -23,6 +24,11 @@ const question = document.querySelector('#question');
 const timer = document.querySelector('#timer');
 const capture = document.querySelector('#capture');
 const recordingSummary = document.querySelector('#recording-summary');
+const analysisControls = document.querySelector('#analysis-controls');
+const analysisStatus = document.querySelector('#analysis-status');
+const retryAnalysis = document.querySelector('#retry-analysis');
+const skipAnalysis = document.querySelector('#skip-analysis');
+const endAnalysis = document.querySelector('#end-analysis');
 const evaluation = document.querySelector('#evaluation');
 const requestError = document.querySelector('#request-error');
 const answerAction = document.querySelector('#answer-action');
@@ -35,8 +41,8 @@ let interval;
 let pending = false;
 let audio;
 let recordingClosedFor;
-let latestRecording;
-let retainedAttempt;
+let analysis;
+let failNextAnalysis = params.get('stt') === 'fail-once';
 let leaving = false;
 
 async function prepareAudio(questionNumber) {
@@ -64,20 +70,17 @@ function startRecording(attempt) {
     recorder.addEventListener('dataavailable', event => {
       if (event.data.size) chunks.push(event.data);
     });
+    const stopped = Promise.withResolvers();
     recorder.addEventListener('stop', () => {
-      if (retainedAttempt !== attempt) return;
-      retainedAttempt = undefined;
-      if (chunks.length) {
-        latestRecording = new Blob(chunks, { type: recorder.mimeType });
-        recordingSummary.textContent = `최근 녹음 · ${latestRecording.type || '형식 미확인'} · ${latestRecording.size.toLocaleString('ko-KR')}바이트`;
-        recordingSummary.hidden = false;
-      }
+      stopped.resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType }) : null);
     }, { once: true });
     recorder.addEventListener('error', () => {
+      stopped.resolve(null);
       if (audio !== attempt) return;
       stopAudio();
       capture.textContent = '답변을 녹음하지 못했습니다.';
     }, { once: true });
+    attempt.stopped = stopped.promise;
     recorder.start();
     attempt.recorder = recorder;
     capture.textContent = '답변 녹음 중';
@@ -87,27 +90,91 @@ function startRecording(attempt) {
   }
 }
 
-function stopAudio(keep = false) {
+function stopAudio() {
   const attempt = audio;
   audio = undefined;
-  if (!attempt) return;
-  if (keep && attempt.recorder) retainedAttempt = attempt;
   try {
-    if (attempt.recorder?.state === 'recording') attempt.recorder.stop();
+    if (attempt?.recorder?.state === 'recording') attempt.recorder.stop();
   } finally {
-    closeMicrophone(attempt.stream);
+    closeMicrophone(attempt?.stream);
+  }
+  return attempt?.recorder ? attempt.stopped : Promise.resolve(null);
+}
+
+function discardAnalysis() {
+  analysis?.controller.abort();
+  if (analysis) analysis.recording = null;
+  analysis = undefined;
+}
+
+function showAnalysis(message, { retry = false, skip = false } = {}) {
+  analysisStatus.textContent = message;
+  retryAnalysis.hidden = !retry;
+  skipAnalysis.hidden = !skip;
+}
+
+function isCurrent(job) {
+  return analysis === job && !job.controller.signal.aborted && !leaving;
+}
+
+async function analyze(job) {
+  if (!isCurrent(job) || job.running || pending || !requestError.hidden) return;
+  job.running = true;
+  showAnalysis('답변 음성을 처리하는 중입니다.');
+  try {
+    if (!job.outcome) {
+      const fail = failNextAnalysis;
+      failNextAnalysis = false;
+      await simulateStt(job.recording, { signal: job.controller.signal, fail });
+      if (!isCurrent(job)) return;
+      job.recording = null;
+      job.outcome = 'ANALYSIS_COMPLETED';
+    }
+    await update(() => postEvent(job.outcome));
+  } catch {
+    if (isCurrent(job)) showAnalysis('음성 변환에 실패했습니다.', { retry: true, skip: true });
+  } finally {
+    job.running = false;
   }
 }
 
-function discardRecording() {
-  retainedAttempt = undefined;
-  latestRecording = undefined;
-  recordingSummary.hidden = true;
+function resumeAnalysis() {
+  if (leaving || state.phase !== 'ANALYZING') return;
+  if (!analysis) {
+    showAnalysis('이 페이지에 녹음본이 없습니다. 건너뛰거나 면접을 종료해 주세요.', { skip: true });
+    return;
+  }
+  if (analysis.outcome) {
+    void analyze(analysis);
+  } else if (analysis.status === 'missing') {
+    showAnalysis('녹음본을 사용할 수 없습니다. 건너뛰거나 면접을 종료해 주세요.', { skip: true });
+  } else if (analysis.status === 'ready') {
+    const job = analysis;
+    job.status = 'started';
+    void analyze(job);
+  }
+}
+
+async function prepareAnalysis(recording, job) {
+  const blob = await recording;
+  if (!isCurrent(job)) return;
+  job.recording = blob?.size ? blob : null;
+  job.status = job.recording ? 'ready' : 'missing';
+  if (job.recording) {
+    // Keep only size and format for the existing recording summary.
+    recordingSummary.textContent = `최근 녹음 · ${blob.type || '형식 미확인'} · ${blob.size.toLocaleString('ko-KR')}바이트`;
+    recordingSummary.hidden = false;
+  }
+  if (state.phase === 'ANALYZING') resumeAnalysis();
 }
 
 function updateAudio(preparing, answering) {
   capture.hidden = !answering;
-  if (state.phase === 'ENDED' || state.phase === 'INTERRUPTED') discardRecording();
+  if (analysis && (analysis.questionNumber !== state.questionNumber ||
+      (!answering && state.phase !== 'ANALYZING'))) {
+    discardAnalysis();
+  }
+  if (state.phase === 'ENDED' || state.phase === 'INTERRUPTED') recordingSummary.hidden = true;
   if (leaving || (!preparing && !answering)) {
     stopAudio();
     return;
@@ -150,6 +217,7 @@ function render(current) {
   updateAudio(preparing, answering);
   evaluation.hidden = state.evaluation !== 'REQUESTED';
   end.hidden = questionPanel.hidden;
+  analysisControls.hidden = state.phase !== 'ANALYZING';
 
   timer.hidden = state.remainingMillis === null;
   if (!timer.hidden) {
@@ -174,13 +242,11 @@ function render(current) {
 async function update(load) {
   if (pending) return;
   pending = true;
-  answerAction.disabled = end.disabled = retry.disabled = true;
+  answerAction.disabled = end.disabled = endAnalysis.disabled = retry.disabled = true;
   requestError.hidden = retry.hidden = true;
   try {
-    render(await load());
-    if (state.phase === 'ANALYZING') {
-      render(await postEvent('ANALYSIS_COMPLETED'));
-    }
+    const current = await load();
+    if (!leaving) render(current);
   } catch (error) {
     clearInterval(interval);
     stopAudio();
@@ -190,8 +256,10 @@ async function update(load) {
     pending = false;
     retry.disabled = false;
     end.disabled = !requestError.hidden;
+    endAnalysis.disabled = false;
     answerAction.disabled = !requestError.hidden;
   }
+  if (requestError.hidden) resumeAnalysis();
 }
 
 function sync() {
@@ -209,23 +277,51 @@ function postEvent(event) {
 }
 
 function send(event) {
-  if (pending) return;
-  if (event === 'FINISH_ANSWER' || event === 'ANSWER_EXPIRED' || event === 'END_INTERVIEW') {
-    recordingClosedFor = state.questionNumber;
-    stopAudio(event !== 'END_INTERVIEW');
-    if (event === 'END_INTERVIEW') discardRecording();
+  if (pending || leaving) return;
+  if ((event === 'FINISH_ANSWER' || event === 'ANSWER_EXPIRED') && state.phase === 'ANSWERING') {
+    if (!analysis) {
+      recordingClosedFor = state.questionNumber;
+      analysis = { controller: new AbortController(), questionNumber: state.questionNumber };
+      showAnalysis('녹음본을 준비하는 중입니다.');
+      void prepareAnalysis(stopAudio(), analysis);
+    }
     capture.textContent = '녹음을 종료했습니다.';
+  }
+  if (event === 'END_INTERVIEW') {
+    recordingClosedFor = state.questionNumber;
+    stopAudio();
+    discardAnalysis();
+    recordingSummary.hidden = true;
   }
   return update(() => postEvent(event));
 }
 
-answerAction.addEventListener('click', () => void send(nextActions[state.phase][1]));
+answerAction.addEventListener('click', () => {
+  const action = nextActions[state.phase];
+  if (action) void send(action[1]);
+});
 end.addEventListener('click', () => void send('END_INTERVIEW'));
+endAnalysis.addEventListener('click', () => void send('END_INTERVIEW'));
+retryAnalysis.addEventListener('click', () => {
+  if (analysis) void analyze(analysis);
+});
+skipAnalysis.addEventListener('click', () => {
+  if (pending || state.phase !== 'ANALYZING') return;
+  discardAnalysis();
+  recordingSummary.hidden = true;
+  analysis = {
+    controller: new AbortController(),
+    questionNumber: state.questionNumber,
+    outcome: 'ANALYSIS_SKIPPED',
+  };
+  void analyze(analysis);
+});
 retry.addEventListener('click', () => void sync());
 window.addEventListener('pagehide', () => {
   leaving = true;
   stopAudio();
-  discardRecording();
+  discardAnalysis();
+  recordingSummary.hidden = true;
 });
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
