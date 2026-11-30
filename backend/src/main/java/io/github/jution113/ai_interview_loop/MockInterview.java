@@ -18,6 +18,7 @@ class MockInterview {
 	private Evaluation evaluation = Evaluation.NOT_REQUESTED;
 	private int questionIndex;
 	private int acceptedAnswers;
+	private int convertedAnswers;
 	private long version;
 	private Instant deadline;
 
@@ -47,6 +48,12 @@ class MockInterview {
 				}
 			}
 			case ANALYSIS_COMPLETED -> {
+				if (phase == Phase.ANALYZING) {
+					convertedAnswers++;
+					completeAnalysis(now);
+				}
+			}
+			case ANALYSIS_SKIPPED -> {
 				if (phase == Phase.ANALYZING) completeAnalysis(now);
 			}
 			case END_INTERVIEW -> enter(Phase.ENDED, null);
@@ -62,7 +69,7 @@ class MockInterview {
 			return;
 		}
 		enter(Phase.COMPLETED, null);
-		if (acceptedAnswers > 0) {
+		if (convertedAnswers > 0) {
 			evaluation = Evaluation.REQUESTED;
 		}
 	}
@@ -76,7 +83,7 @@ class MockInterview {
 	synchronized State snapshot(Instant now) {
 		Long remainingMillis = deadline == null ? null : Math.max(0, Duration.between(now, deadline).toMillis());
 		return new State(id, phase, questionIndex + 1, QUESTIONS.get(questionIndex),
-				remainingMillis, version, acceptedAnswers, evaluation);
+				remainingMillis, version, acceptedAnswers, convertedAnswers, evaluation);
 	}
 
 	enum Phase {
@@ -98,6 +105,7 @@ class MockInterview {
 		FINISH_ANSWER,       // 사용자가 ‘답변 완료’를 누름
 		ANSWER_EXPIRED,      // 답변 시간이 만료됨
 		ANALYSIS_COMPLETED,  // 모의 답변 분석이 끝나 다음 질문 또는 정상 종료로 진행
+		ANALYSIS_SKIPPED,    // 변환하지 못한 답변을 건너뜀
 		END_INTERVIEW,       // 사용자가 ‘면접 종료’를 누름
 		PROCESSING_FAILED    // 처리 중 오류가 발생해 면접을 중단함
 	}
@@ -108,5 +116,5 @@ class MockInterview {
 	}
 
 	record State(UUID id, Phase phase, int questionNumber, String question,
-			Long remainingMillis, long version, int acceptedAnswers, Evaluation evaluation) {}
+			Long remainingMillis, long version, int acceptedAnswers, int convertedAnswers, Evaluation evaluation) {}
 }
