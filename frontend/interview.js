@@ -1,5 +1,6 @@
 import { simulateStt } from './mock-stt.js';
-import { closeMicrophone, createRecorder, openMicrophone } from './microphone.js';
+import { closeMicrophone, createLowLevelWarning, createRecorder, monitorMicrophone,
+  openMicrophone, showMicrophoneLevel } from './microphone.js';
 
 const labels = {
   PREPARING: '준비',
@@ -23,6 +24,8 @@ const questionNumber = document.querySelector('#question-number');
 const question = document.querySelector('#question');
 const timer = document.querySelector('#timer');
 const capture = document.querySelector('#capture');
+const volume = document.querySelector('#interview-volume');
+const volumeStatus = document.querySelector('#volume-status');
 const recordingSummary = document.querySelector('#recording-summary');
 const analysisControls = document.querySelector('#analysis-controls');
 const analysisStatus = document.querySelector('#analysis-status');
@@ -45,21 +48,42 @@ let analysis;
 let failNextAnalysis = params.get('stt') === 'fail-once';
 let leaving = false;
 
+function showVolumeStatus(message) {
+  if (volumeStatus.textContent !== message) volumeStatus.textContent = message;
+  volumeStatus.hidden = !message;
+}
+
 async function prepareAudio(questionNumber) {
   const attempt = { questionNumber };
   audio = attempt;
-  capture.textContent = '마이크 연결을 확인하는 중입니다.';
+  capture.textContent = '';
+  showVolumeStatus('마이크 연결을 확인하는 중입니다.');
+  let stream;
   try {
-    const stream = await openMicrophone();
-    if (audio !== attempt) {
-      closeMicrophone(stream);
-      return;
-    }
-    attempt.stream = stream;
-    if (state.phase === 'ANSWERING') startRecording(attempt);
+    stream = await openMicrophone();
   } catch (error) {
-    if (audio === attempt) capture.textContent = error.message;
+    if (audio === attempt) showVolumeStatus(error.message);
+    return;
   }
+  if (audio !== attempt) {
+    closeMicrophone(stream);
+    return;
+  }
+  attempt.stream = stream;
+  showVolumeStatus('');
+  try {
+    attempt.stopMonitoring = monitorMicrophone(stream, (level, now) => {
+      showMicrophoneLevel(volume, level);
+      const warning = attempt.lowLevelWarning?.(level, now);
+      showVolumeStatus(warning ? '마이크 입력이 작습니다. 마이크를 확인하고 조금 더 큰 목소리로 답변해 주세요.' : '');
+    }, message => {
+      showMicrophoneLevel(volume, 0);
+      showVolumeStatus(message);
+    });
+  } catch {
+    showVolumeStatus('마이크 음량을 측정할 수 없습니다.');
+  }
+  if (state.phase === 'ANSWERING') startRecording(attempt);
 }
 
 function startRecording(attempt) {
@@ -83,6 +107,7 @@ function startRecording(attempt) {
     attempt.stopped = stopped.promise;
     recorder.start();
     attempt.recorder = recorder;
+    attempt.lowLevelWarning = createLowLevelWarning();
     capture.textContent = '답변 녹음 중';
   } catch {
     stopAudio();
@@ -93,6 +118,9 @@ function startRecording(attempt) {
 function stopAudio() {
   const attempt = audio;
   audio = undefined;
+  attempt?.stopMonitoring?.();
+  showMicrophoneLevel(volume, 0);
+  showVolumeStatus('');
   try {
     if (attempt?.recorder?.state === 'recording') attempt.recorder.stop();
   } finally {

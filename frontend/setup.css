@@ -65,18 +65,18 @@ button:disabled { opacity: 0.6; cursor: default; }
 .timer[data-warning="3"] { background: #fde8e7; }
 .timer[data-warning="2"] { background: #f9b7b4; }
 .timer[data-warning="1"] { color: #fff; background: #b42318; }
-.volume-placeholder {
+.volume-meter {
   position: relative;
   height: 0.55rem;
   margin-top: 0.65rem;
   border-radius: 1rem;
-  background: #d7e0e6;
+  background: linear-gradient(to right, #3525cd var(--level, 0%), #d7e0e6 var(--level, 0%));
 }
-.volume-placeholder::after {
+.volume-meter::after {
   content: "";
   position: absolute;
   inset-block: 0;
-  left: 50%;
+  left: var(--recommended-level, 12.5%);
   border-left: 2px solid #475968;
 }
 @media (max-width: 32rem) {
