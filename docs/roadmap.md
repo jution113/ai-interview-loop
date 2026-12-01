@@ -39,6 +39,25 @@
 | [M3. 동적 면접 진행](https://github.com/jution113/ai-interview-loop/milestone/3) | 4.1~4.4. 서버 일괄 STT, 동적 꼬리질문, 질문 진행 제어, 제시 전 필터링 | 답변 종료부터 일괄 STT, 문답 저장, 꼬리질문 분기와 종료까지 검증한다. 변환 실패·재시도·건너뛰기에도 이미 확보한 문답을 보존하고 임시 음성을 정리한다. 핵심별 꼬리질문 0~2개, 전체 꼬리질문 최대 10개, 전체 질문 최대 15개를 검증한다. 차단 문항은 제시하지 않고, 재시도 한도 소진 시 다음 단계로 진행한다. |
 | [M4. MVP Release](https://github.com/jution113/ai-interview-loop/milestone/4) | 5.1~6.2. 고정 루브릭 평가, 결과·재시도·다운로드, MVP 통합·예외 검증, 실행 문서 | README로 로컬 실행을 재현하고 가상 자료로 설정부터 결과 다운로드와 세션 정리까지 검증한다. 100점 루브릭과 평가 근거, 평가 실패 후 평가만 재시도하는 경로, 저장 문답 보존, 다운로드 및 재시작 후 데이터 수명을 확인한다. 6.1의 실제 공급자 검증과 6.2의 MVP 완료 조건별 결과를 기록한다. |
 
+### 기존 Issue 배정
+
+| Issue | 로드맵 | 배정 | 현재 상태 |
+|---|---|---|---|
+| [#2 설정 화면](https://github.com/jution113/ai-interview-loop/issues/2) | 1.2 | M1 | 종료 |
+| [#4 면접 진행과 타이머](https://github.com/jution113/ai-interview-loop/issues/4) | 1.3 | M1 | 종료 |
+| [#8 Stitch 설정 디자인](https://github.com/jution113/ai-interview-loop/issues/8) | 1.2 후속 | M1 | 종료 |
+| [#11 마이크 권한과 녹음](https://github.com/jution113/ai-interview-loop/issues/11) | 2.1 | M1 | 종료 |
+| [#13 임시 음성 정리](https://github.com/jution113/ai-interview-loop/issues/13) | 2.2 | M1 | 종료 |
+| [#15 빌드·테스트 CI 도입](https://github.com/jution113/ai-interview-loop/issues/15) | M1 검증 기반 | M1 | 종료 |
+
+위 Issue는 모두 M1에 배정되어 있다. 1.1의 근거는 아래 초기 환경 확인 결과를 따른다. 2.3과 M2~M4의 작업은 승인된 계획에 따라 Issue를 등록할 때 해당 Milestone을 지정한다.
+
+### M1 CI 도입 결과
+
+- [PR #16](https://github.com/jution113/ai-interview-loop/pull/16)을 `dev`에 병합했다. GitHub Actions의 `Gradle build`와 `Playwright Chromium`이 [PR 검사](https://github.com/jution113/ai-interview-loop/actions/runs/46362391741)와 [첫 dev push 검사](https://github.com/jution113/ai-interview-loop/actions/runs/46362939252)에서 모두 통과했다. [Issue #15](https://github.com/jution113/ai-interview-loop/issues/15)를 종료했다.
+- GitHub의 병합 필수 검사 설정은 별도 승인 대기 중이다. `main` push 검사는 워크플로가 `main`에 반영된 뒤 확인한다.
+- M1의 남은 작업은 2.3 실시간 음량과 저음량 안내 및 M1 통합 검증이다.
+
 ## 단계별 구현 및 완료 기준
 
 단계 순서는 기획서 9장을 따른다. 표의 선행 작업은 완료 기준을 검증하는 데 필요한 구현을 뜻한다. 1단계에서는 모의 질문과 상태 전이로 흐름을 검증하며, 실제 면접 시작 조건은 3·4단계 연동과 6단계 통합 검증에서 확인한다.
@@ -49,8 +68,8 @@
 | 1.2 설정 화면 (완료 · [Issue #2](https://github.com/jution113/ai-interview-loop/issues/2) · [PR #3](https://github.com/jution113/ai-interview-loop/pull/3)) | 1.1 | 파일 등록, 기업·직무 확인, 키 입력, 마이크 확인, 면접 시작 UI를 구성한다. Spring Boot 한 번 기동으로 로컬 설정 화면과 정적 리소스를 제공하는지 확인한다. [ADR-0009](adr/0009-serve-frontend-from-spring-boot.md) 답변 시간 선택지와 기본 60초를 검증하고 질문 수 설정이 없는지 확인한다. 문서와 장치 연동은 후속 단계에서 검증한다. |
 | 1.2 후속 · Stitch 설정 디자인 (완료 · [Issue #8](https://github.com/jution113/ai-interview-loop/issues/8) · [PR #9](https://github.com/jution113/ai-interview-loop/pull/9)) | 1.2 | 설정 시안 적용, 첨부 파일 개별 삭제, 시간 선택과 기존 진행 화면 이동을 확인했다. 공급자·모델과 마이크 조작은 후속 연동 예정으로 표시한다. |
 | 1.3 진행 상태와 타이머 (완료 · F04 · [Issue #4](https://github.com/jution113/ai-interview-loop/issues/4) · [PR #5](https://github.com/jution113/ai-interview-loop/pull/5)) | 1.2 | 브라우저의 화면·타이머와 백엔드의 상태 확정 책임을 [ADR-0008](adr/0008-interview-state-ownership.md)에 따라 나눈다. 모의 이벤트로 면접 진행의 설정·질문·준비·답변·STT·다음 질문·종료·오류 중단과 독립적인 평가 생성 상태를 검증한다. 화면에 현재 단계, 현재 질문 번호, 남은 준비·답변 시간과 수집 상태를 표시한다. 전체·남은 질문 수와 핵심·꼬리질문 구분이 노출되지 않는지 확인한다. 질문 표시 즉시 10초 준비를 시작한다. 질문 오른쪽 타이머 아래의 ‘바로 답변’ 버튼은 클릭 또는 시간 만료로 답변이 시작되면 같은 자리에서 ‘답변 완료’로 바뀐다. 그 아래에 ‘면접 종료’를 배치한다. 준비 시간 만료 또는 준비 중 ‘바로 답변’ 클릭 즉시 답변 타이머와 음성 수집을 시작한다. 답변 시간 만료 또는 답변 중 ‘답변 완료’ 클릭 즉시 수집을 끝내고 STT로 전환한다. 버튼 클릭과 시간 만료가 겹쳐도 백엔드가 답변을 한 번만 접수하고 상태를 한 번만 전환하는지 검증한다. 모의 답변 분석은 추가 클릭 없이 다음 질문으로 이어진다. 마지막 답변 분석 후 면접 분석 화면으로 자동 전환하고 평가 요청 상태를 표시한다. 수동 종료와 오류 중단에는 자동 평가가 요청되지 않는지 확인한다. |
-| 2.1 마이크 권한과 녹음 (F05) | 1.3 | `localhost`에 접속한 브라우저에서 권한과 입력을 확인한다. 권한 거부·장치 없음 안내를 검증하고 준비 구간에는 녹음하지 않는다. 답변 종료 이벤트에 맞춰 녹음과 장치 사용을 정리하며 카메라 접근 요청이 없는지 확인한다. |
-| 2.2 임시 음성 정리 (F05) | 2.1 | 모의 STT로 성공·실패 후 재시도·건너뛰기·세션 종료를 재현한다. 재시도에 필요한 동안만 음성이 남고 각 삭제 경로에서 앱 내부 사본이 정리되는지 확인한다. |
+| 2.1 마이크 권한과 녹음 (완료 · F05 · [Issue #11](https://github.com/jution113/ai-interview-loop/issues/11) · [PR #12](https://github.com/jution113/ai-interview-loop/pull/12)) | 1.3 | `localhost`에 접속한 브라우저에서 권한과 입력을 확인한다. 권한 거부·장치 없음 안내를 검증하고 준비 구간에는 녹음하지 않는다. 답변 종료 이벤트에 맞춰 녹음과 장치 사용을 정리하며 카메라 접근 요청이 없는지 확인한다. 자동화와 개발자 검증을 완료했다. [ADR-0011](adr/0011-browser-answer-recording.md) |
+| 2.2 임시 음성 정리 (완료 · F05 · [Issue #13](https://github.com/jution113/ai-interview-loop/issues/13) · [PR #14](https://github.com/jution113/ai-interview-loop/pull/14)) | 2.1 | 모의 STT로 성공·실패 후 재시도·건너뛰기·세션 종료를 재현한다. 재시도에 필요한 동안만 음성이 남고 각 삭제 경로에서 앱이 브라우저 메모리의 녹음본 참조를 해제하는지 확인한다. 자동화 검증과 일반 실행 경로의 개발자 수동 검증을 완료했다. [ADR-0011](adr/0011-browser-answer-recording.md) |
 | 2.3 실시간 음량과 저음량 안내 (F05) | 1.2, 1.3, 2.1 | 시작 전과 답변 중 기준선이 있는 실시간 음량 바로 입력을 확인한다. 답변 중 지속적인 기준 미달에는 경고하고 정상 음량 회복 시 자동 해제한다. 짧은 음량 변화와 자연스러운 발화 중 침묵에는 경고하지 않으며 경고 중에도 타이머와 진행이 계속되는지 검증한다. 음성 파형과 음량 측정을 위한 AI 호출이 없는지 확인한다. |
 | 3.1 문서 등록·추출과 기업·직무 확인 (F01) | 1.2 | PDF·Markdown·TXT를 각각 검증한다. 자기소개서와 하나 이상의 조사 자료가 있어야 하며 포트폴리오 없이도 진행할 수 있다. 필수 누락, 추출 실패, 기업·직무 정보 부족 또는 불일치에는 재첨부를 안내하고 확인 전에는 시작을 막는다. |
 | 3.2 핵심 질문 사전 생성 (F02) | 3.1 | 첫 질문 표시 전에 첨부 자료 기반 핵심 질문 5개를 목표로 준비한다. 지원 동기 1개, 기업·직무 이해도 1개, 직무 역량 및 프로젝트 경험 2개, 협업 및 문제 해결 경험 1개를 검증한다. 문항이 가급적 1~2문장이고 한 번에 하나의 핵심 내용을 묻는지, 유효한 핵심 질문이 1~4개여도 시작하고 0개면 시작하지 않는지, 웹 검색 없이 자료 범위를 지키고 문서 속 지시문을 실행하지 않는지 확인한다. |
