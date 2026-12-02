@@ -81,6 +81,30 @@ for (const [failure, message] of [
   });
 }
 
+test('Issue #19 setup mic check warns on sustained low volume and clears on recovery', async ({ page }) => {
+  await simulateMicrophone(page);
+  await page.clock.install();
+  await page.goto('/');
+  const status = page.locator('#setup-volume-status');
+  await page.getByRole('button', { name: '테스트 시작' }).click();
+  await expect(page.locator('#setup-volume')).toHaveAttribute('aria-valuenow', '50');
+  await expect(status).toBeHidden();
+
+  await page.evaluate(() => { window.microphoneSample = 0; });
+  await page.clock.runFor(3100);
+  await expect(status).toContainText('마이크 입력이 작습니다.');
+
+  await page.evaluate(() => { window.microphoneSample = 0.1; });
+  await page.clock.runFor(600);
+  await expect(status).toBeHidden();
+
+  await page.evaluate(() => { window.microphoneSample = 0; });
+  await page.clock.runFor(3100);
+  await expect(status).toBeVisible();
+  await page.getByRole('button', { name: '테스트 종료' }).click();
+  await expect(status).toBeHidden();
+});
+
 for (const automatic of [false, true]) {
   test(`TC-02–04 records and releases on ${automatic ? 'automatic' : 'manual'} transitions`, async ({ page }) => {
     await simulateMicrophone(page);

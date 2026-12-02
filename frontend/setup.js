@@ -1,10 +1,15 @@
-import { closeMicrophone, monitorMicrophone, openMicrophone, showMicrophoneLevel } from './microphone.js';
+import { closeMicrophone, createLowLevelWarning, monitorMicrophone, openMicrophone, showMicrophoneLevel } from './microphone.js';
 
 const testMicrophone = document.querySelector('#test-microphone');
 const microphoneStatus = document.querySelector('#microphone-status');
 const volume = document.querySelector('#setup-volume');
+const volumeStatus = document.querySelector('#setup-volume-status');
 const idleMessage = microphoneStatus.textContent;
 let check;
+
+function showVolumeStatus(message) {
+  if (volumeStatus.textContent !== message) volumeStatus.textContent = message;
+}
 
 function stopCheck(message = idleMessage) {
   const attempt = check;
@@ -12,6 +17,7 @@ function stopCheck(message = idleMessage) {
   attempt?.stopMonitoring?.();
   closeMicrophone(attempt?.stream);
   showMicrophoneLevel(volume, 0);
+  showVolumeStatus('');
   testMicrophone.textContent = '테스트 시작';
   microphoneStatus.textContent = message;
 }
@@ -38,9 +44,12 @@ testMicrophone.addEventListener('click', async () => {
   }
   attempt.stream = stream;
   try {
-    attempt.stopMonitoring = monitorMicrophone(stream,
-      level => showMicrophoneLevel(volume, level),
-      message => stopCheck(message));
+    attempt.lowLevelWarning = createLowLevelWarning();
+    attempt.stopMonitoring = monitorMicrophone(stream, (level, now) => {
+      showMicrophoneLevel(volume, level);
+      const warning = attempt.lowLevelWarning(level, now);
+      showVolumeStatus(warning ? '마이크 입력이 작습니다.' : '');
+    }, message => stopCheck(message));
     microphoneStatus.textContent = '마이크를 사용할 수 있습니다.';
   } catch {
     stopCheck('마이크 음량을 측정할 수 없습니다.');

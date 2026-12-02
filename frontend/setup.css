@@ -79,6 +79,13 @@ button:disabled { opacity: 0.6; cursor: default; }
   left: var(--recommended-level, 12.5%);
   border-left: 2px solid #475968;
 }
+.volume-warning {
+  min-height: 2.8rem;
+  margin-top: 0.4rem;
+  color: #a12724;
+  visibility: hidden;
+}
+.volume-warning:not(:empty) { visibility: visible; }
 @media (max-width: 32rem) {
   .question-layout:not([hidden]) { grid-template-columns: 1fr; }
   .interview-meter { max-width: 10rem; }

@@ -50,7 +50,6 @@ let leaving = false;
 
 function showVolumeStatus(message) {
   if (volumeStatus.textContent !== message) volumeStatus.textContent = message;
-  volumeStatus.hidden = !message;
 }
 
 async function prepareAudio(questionNumber) {
@@ -75,7 +74,7 @@ async function prepareAudio(questionNumber) {
     attempt.stopMonitoring = monitorMicrophone(stream, (level, now) => {
       showMicrophoneLevel(volume, level);
       const warning = attempt.lowLevelWarning?.(level, now);
-      showVolumeStatus(warning ? '마이크 입력이 작습니다. 마이크를 확인하고 조금 더 큰 목소리로 답변해 주세요.' : '');
+      showVolumeStatus(warning ? '마이크 입력이 작습니다.' : '');
     }, message => {
       showMicrophoneLevel(volume, 0);
       showVolumeStatus(message);
