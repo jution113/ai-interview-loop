@@ -1,21 +1,61 @@
-import { closeMicrophone, openMicrophone } from './microphone.js';
+import { closeMicrophone, createLowLevelWarning, monitorMicrophone, openMicrophone, showMicrophoneLevel } from './microphone.js';
 
 const testMicrophone = document.querySelector('#test-microphone');
 const microphoneStatus = document.querySelector('#microphone-status');
+const volume = document.querySelector('#setup-volume');
+const volumeStatus = document.querySelector('#setup-volume-status');
+const idleMessage = microphoneStatus.textContent;
+let check;
+
+function showVolumeStatus(message) {
+  if (volumeStatus.textContent !== message) volumeStatus.textContent = message;
+}
+
+function stopCheck(message = idleMessage) {
+  const attempt = check;
+  check = undefined;
+  attempt?.stopMonitoring?.();
+  closeMicrophone(attempt?.stream);
+  showMicrophoneLevel(volume, 0);
+  showVolumeStatus('');
+  testMicrophone.textContent = '테스트 시작';
+  microphoneStatus.textContent = message;
+}
 
 testMicrophone.addEventListener('click', async () => {
-  testMicrophone.disabled = true;
+  if (check) {
+    stopCheck();
+    return;
+  }
+  const attempt = {};
+  check = attempt;
+  testMicrophone.textContent = '테스트 종료';
   microphoneStatus.textContent = '마이크 권한을 확인하는 중입니다.';
+  let stream;
   try {
-    const stream = await openMicrophone();
-    closeMicrophone(stream);
-    microphoneStatus.textContent = '마이크를 사용할 수 있습니다.';
+    stream = await openMicrophone();
   } catch (error) {
-    microphoneStatus.textContent = error.message;
-  } finally {
-    testMicrophone.disabled = false;
+    if (check === attempt) stopCheck(error.message);
+    return;
+  }
+  if (check !== attempt) {
+    closeMicrophone(stream);
+    return;
+  }
+  attempt.stream = stream;
+  try {
+    attempt.lowLevelWarning = createLowLevelWarning();
+    attempt.stopMonitoring = monitorMicrophone(stream, (level, now) => {
+      showMicrophoneLevel(volume, level);
+      const warning = attempt.lowLevelWarning(level, now);
+      showVolumeStatus(warning ? '마이크 입력이 작습니다.' : '');
+    }, message => stopCheck(message));
+    microphoneStatus.textContent = '마이크를 사용할 수 있습니다.';
+  } catch {
+    stopCheck('마이크 음량을 측정할 수 없습니다.');
   }
 });
+window.addEventListener('pagehide', () => stopCheck());
 
 const form = document.querySelector('#setup');
 const application = document.querySelector('#application');

@@ -35,7 +35,7 @@ test('TC-06 supports early and automatic transitions without moving the controls
   for (const early of [true, false]) {
     await startFromSetup(page, early ? '90' : '60');
     const answerAction = page.locator('#answer-action');
-    const meter = page.locator('#volume-placeholder');
+    const meter = page.locator('#interview-volume');
     const buttonPosition = await answerAction.boundingBox();
     const meterPosition = await meter.boundingBox();
     const question = await page.locator('#question').textContent();
