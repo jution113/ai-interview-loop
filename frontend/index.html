@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>면접 설정 | AI Interview Loop</title>
+  <link rel="stylesheet" href="/setup.css">
+  <script type="module" src="/setup.js"></script>
+</head>
+<body class="setup-page">
+  <header class="setup-header">
+    <div class="setup-shell setup-header-inner">
+      <div class="setup-brand">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <div><strong>AI Interview Loop</strong><p>개인 맞춤형 AI 모의 면접</p></div>
+      </div>
+      <ol class="setup-steps" aria-label="면접 단계">
+        <li aria-current="step">면접 설정</li>
+        <li>면접 진행</li>
+        <li>최종 평가</li>
+      </ol>
+    </div>
+  </header>
+  <main class="setup-shell setup-main">
+    <h1>AI 모의면접 준비 및 설정</h1>
+    <p class="setup-intro">지원 자료를 바탕으로 맞춤 질문을 만들고, 음성으로 면접을 연습하세요.</p>
+
+    <form id="setup" action="/interview.html" method="get" aria-describedby="scope">
+      <div class="setup-columns">
+        <div class="setup-column" role="group" aria-labelledby="documents-title">
+          <div class="setup-group-heading">
+            <h2 id="documents-title">지원 자료 등록</h2>
+            <p class="hint">텍스트 추출이 가능한 PDF, Markdown, TXT</p>
+          </div>
+          <div class="setup-card">
+            <label for="application">자기소개서 <small class="required-label">필수</small></label>
+            <input id="application" type="file" accept=".pdf,.md,.markdown,.txt" required aria-describedby="application-error">
+            <ul id="application-files" class="files setup-file-list" aria-label="선택한 자기소개서"></ul>
+            <p id="application-error" class="error" role="alert" hidden>자기소개서를 선택하세요.</p>
+          </div>
+          <div class="setup-card">
+            <label for="research">기업·직무 조사 자료 <small class="required-label">필수</small></label>
+            <p class="hint" id="research-hint">파일을 여러 개 선택할 수 있습니다.</p>
+            <input id="research" type="file" accept=".pdf,.md,.markdown,.txt" multiple required aria-describedby="research-hint research-files research-error">
+            <ul id="research-files" class="files setup-file-list" aria-label="선택한 조사 자료"></ul>
+            <p id="research-error" class="error" role="alert" hidden>기업·직무 조사 자료를 하나 이상 선택하세요.</p>
+          </div>
+          <div class="setup-card">
+            <label for="portfolio">포트폴리오 <small class="optional-label">선택</small></label>
+            <input id="portfolio" type="file" accept=".pdf,.md,.markdown,.txt">
+            <ul id="portfolio-files" class="files setup-file-list" aria-label="선택한 포트폴리오"></ul>
+          </div>
+        </div>
+        <div class="setup-column" role="group" aria-labelledby="environment-title">
+          <div class="setup-group-heading"><h2 id="environment-title">AI 설정 및 기기 점검</h2></div>
+          <div class="setup-card">
+            <h3>AI 모델 설정</h3>
+            <label for="provider">AI 공급자</label>
+            <select id="provider" disabled><option>연동 예정</option></select>
+            <label for="model">질문 생성 및 평가 모델</label>
+            <select id="model" disabled><option>연동 예정</option></select>
+            <label for="api-key">개인 API 키</label>
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-hint">
+            <p id="key-hint" class="hint">현재는 가짜 키로 입력을 확인할 수 있습니다. 실제 연동 시 키는 백엔드 실행 중 메모리에 보관됩니다.</p>
+          </div>
+          <fieldset class="setup-card setup-duration">
+            <legend>답변 제한 시간</legend>
+            <div class="duration-options">
+              <label><input type="radio" name="seconds" value="60" checked><span>60초<small>기본</small></span></label>
+              <label><input type="radio" name="seconds" value="90"><span>90초</span></label>
+              <label><input type="radio" name="seconds" value="120"><span>120초</span></label>
+            </div>
+          </fieldset>
+          <div class="setup-card">
+            <div class="setup-mic-heading"><h3>마이크 점검</h3><button id="test-microphone" type="button">테스트 시작</button></div>
+            <p id="microphone-status" class="hint" role="status">마이크 연결과 브라우저 권한을 확인할 수 있습니다.</p>
+            <div id="setup-volume" class="volume-meter" role="meter" aria-label="마이크 음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <p id="setup-volume-status" class="hint volume-warning" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <div class="setup-footer">
+        <p id="scope" class="hint">모의 설정 화면입니다. 파일과 키는 전송되지 않습니다.</p>
+        <button type="submit">면접 시작</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
