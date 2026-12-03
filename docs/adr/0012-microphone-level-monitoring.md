@@ -35,7 +35,7 @@
 
 ### 검증 결과
 
-- 미검증. 이 ADR에는 설계 결정과 검토한 대안을 기록했다.
+- [PR #20](https://github.com/jution113/ai-interview-loop/pull/20)의 최종 커밋에서 [Gradle build와 Playwright Chromium 검사](https://github.com/jution113/ai-interview-loop/actions/runs/46868045066)가 통과했다. 개발자는 PR의 수동 검증 체크리스트에 완료를 표시했다.
 
 ## 4. 검토한 대안 (Alternatives Considered)
 

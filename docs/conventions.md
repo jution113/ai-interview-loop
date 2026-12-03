@@ -21,7 +21,7 @@
 | docs | 문서 변경 | docs/verification-guide |
 | chore | 설정·빌드·유지보수 | chore/ci-setup |
 
-새 작업 브랜치는 최신 `dev`를 기준으로 분기한다.
+Issue 계획 승인 후 최신 `dev`를 기준으로 작업 브랜치를 분기한다.
 관련 없는 변경은 별도 브랜치로 분리한다.
 기존 작업이 있다면 덮어쓰지 않는다.
 
@@ -104,12 +104,13 @@ Issue와 PR은 다음 영역별 Label을 공통으로 사용한다.
 
 ### 4.3. Issue
 
-- `.github/ISSUE_TEMPLATE/feature.md` 등 작업에 적합한 템플릿을 사용한다.
-- 작업 목적, 범위, 관련 문서, 인수 기준 및 검증 계획을 기록한다.
+- `.github/ISSUE_TEMPLATE/feature.md` 또는 `.github/ISSUE_TEMPLATE/implementation.md`를 사용한다.
+- 작업 목적, 요구사항, 범위, 구현 계획, 인수 기준, 검증 계획 및 의존성을 기록한다.
 - 각 검증 시나리오에 고유 ID를 부여한다.
 - 기존에 동일한 작업의 Issue가 있으면 재사용한다.
 - Issue 등록 시 기존 Milestone을 지정한다. 배정 규칙은 [프로젝트 관리](project-management.md#milestone-관리)를 따른다.
-- 사용자의 승인 이후 원격 Issue를 생성한다.
+- 신규 Issue를 InterviewLoop Development 보드에 추가하고, `Projects` 연결과 `Backlog` 상태를 확인한다. 기존 Issue를 재사용할 때도 보드 연결을 확인한다. 자세한 절차는 [프로젝트 관리](project-management.md#github-projects와-issue-관리)를 따른다.
+- Issue 등록 후 사용자에게 계획 검토를 요청한다. 계획 승인은 작업 브랜치 생성, 구현, 테스트, 원격 push 및 작업 PR 생성 권한을 포함한다.
 
 ### 4.4. Pull Request
 
@@ -119,12 +120,14 @@ Issue와 PR은 다음 영역별 Label을 공통으로 사용한다.
   미검증 사항을 기록한다.
 - PR 등록 시 GitHub의 Milestone 필드에 해당 Milestone을 지정하고,
   등록 후 지정 값을 확인한다. 배정은 [프로젝트 관리](project-management.md#milestone-관리)를 따른다.
-- Issue의 검증 ID와 PR의 실제 검증 결과를 대응시킨다.
+- 작업 PR과 릴리스 PR을 생성한 직후 InterviewLoop Development 보드에 추가하고, PR의 `Projects`에서 연결을 확인한다.
+- 작업 PR에서 `Refs #번호`로 관련 Issue를 참조한다. Issue의 인수 기준과 검증 시나리오 ID를 PR의 실제 결과에 대응시킨다.
+- 자동화 테스트 및 AI 자체 리뷰를 마친 뒤 작업 PR을 생성한다. 개발자 코드 리뷰 및 수동 검증은 PR에서 진행한다.
+- 리뷰 수정은 기존 작업 브랜치에 추가 커밋으로 반영하고 같은 PR을 갱신한다. 수정 근거, 리뷰 이력 및 재검증 결과를 PR에 남긴다.
 - AI가 수행한 테스트 및 리뷰 결과와 개발자가 직접 확인한 결과를 구분한다.
 - 작업 PR의 대상은 `dev`로, 통합 검증을 마친 `dev`의 PR 대상은
   `main`으로 설정한다.
-- 필수 테스트와 개발자 검토가 완료된 후 병합한다.
-  실패한 필수 검증을 숨기지 않는다.
+- 최신 변경본의 필수 테스트·개발자 리뷰·수동 검증과 수정 요청 해결을 확인하고 사용자의 최종 승인 후 병합한다. 관련 Issue는 병합 확인 후 종료한다.
 - CI 도입 후에는 병합 대상 PR에 지정된 필수 CI 검사가 모두 통과해야 한다.
   검사 설정과 검증 범위는 [검증 가이드](validation/validation-guide.md#7-ci-도입)를 따른다.
 
