@@ -1,6 +1,6 @@
 # AI Interview Loop MVP 구현 로드맵
 
-이 초안은 [MVP 기획서 v0.17](mvp-spec.md)와 [개발 작업 규칙](../AGENTS.md)을 기준으로 한다. 초기 환경 확인(1.1)과 설정 화면(1.2)을 완료했다. 사용자 검토와 승인 후 승인된 작업부터 진행하며, 주요 결정은 승인 후 [ADR 양식](adr/template.md)으로 기록한다. 완료 상태는 실제 검증 결과를 확인한 뒤 갱신한다.
+이 초안은 [MVP 기획서 v0.18](mvp-spec.md)와 [개발 작업 규칙](../AGENTS.md)을 기준으로 한다. 초기 환경 확인(1.1)과 설정 화면(1.2)을 완료했다. 사용자 검토와 승인 후 승인된 작업부터 진행하며, 주요 결정은 승인 후 [ADR 양식](adr/template.md)으로 기록한다. 완료 상태는 실제 검증 결과를 확인한 뒤 갱신한다.
 
 ## 현재 프로젝트
 
@@ -49,14 +49,20 @@
 | [#11 마이크 권한과 녹음](https://github.com/jution113/ai-interview-loop/issues/11) | 2.1 | M1 | 종료 |
 | [#13 임시 음성 정리](https://github.com/jution113/ai-interview-loop/issues/13) | 2.2 | M1 | 종료 |
 | [#15 빌드·테스트 CI 도입](https://github.com/jution113/ai-interview-loop/issues/15) | M1 검증 기반 | M1 | 종료 |
+| [#19 실시간 마이크 음량과 저음량 안내](https://github.com/jution113/ai-interview-loop/issues/19) | 2.3 | M1 | 종료 ([PR #20](https://github.com/jution113/ai-interview-loop/pull/20)) |
 
-위 Issue는 모두 M1에 배정되어 있다. 1.1의 근거는 아래 초기 환경 확인 결과를 따른다. 2.3과 M2~M4의 작업은 승인된 계획에 따라 Issue를 등록할 때 해당 Milestone을 지정한다.
+위 Issue는 모두 M1에 배정되어 있다. 1.1의 근거는 아래 초기 환경 확인 결과를 따른다. M2~M4의 작업은 계획 검토용 Issue를 등록할 때 해당 Milestone을 지정한다.
 
 ### M1 CI 도입 결과
 
 - [PR #16](https://github.com/jution113/ai-interview-loop/pull/16)을 `dev`에 병합했다. GitHub Actions의 `Gradle build`와 `Playwright Chromium`이 [PR 검사](https://github.com/jution113/ai-interview-loop/actions/runs/46362391741)와 [첫 dev push 검사](https://github.com/jution113/ai-interview-loop/actions/runs/46362939252)에서 모두 통과했다. [Issue #15](https://github.com/jution113/ai-interview-loop/issues/15)를 종료했다.
 - GitHub의 병합 필수 검사 설정은 별도 승인 대기 중이다. `main` push 검사는 워크플로가 `main`에 반영된 뒤 확인한다.
-- M1의 남은 작업은 2.3 실시간 음량과 저음량 안내 및 M1 통합 검증이다.
+- 2.3 실시간 음량과 저음량 안내를 [PR #20](https://github.com/jution113/ai-interview-loop/pull/20)으로 `dev`에 병합했다. 최신 커밋의 CI가 통과했고 개발자가 수동 검증 완료를 표시했다. 준비·답변 단계의 마이크 사용 결정과 검증 링크는 [ADR-0012](adr/0012-microphone-level-monitoring.md)에 기록했다.
+
+### M1 통합 검증 및 릴리스
+
+- 검증 대상 `dev` 커밋 `4b6859e`에서 Gradle 테스트 8건과 Playwright 테스트 34건이 통과했다. Playwright는 모의 마이크로 120초 녹음을 검증했으며, 개발자는 실제 Chrome 마이크 통합 검증을 완료했고 문제가 없었다고 보고했다.
+- [릴리스 PR #21](https://github.com/jution113/ai-interview-loop/pull/21)의 [Gradle 및 Playwright CI](https://github.com/jution113/ai-interview-loop/actions/runs/46870816872) 통과 후 `main`에 병합했다. 병합 커밋은 `772ce4e`이며, 사용자 승인 후 [M1 Milestone](https://github.com/jution113/ai-interview-loop/milestone/1)을 종료했다.
 
 ## 단계별 구현 및 완료 기준
 
@@ -70,7 +76,7 @@
 | 1.3 진행 상태와 타이머 (완료 · F04 · [Issue #4](https://github.com/jution113/ai-interview-loop/issues/4) · [PR #5](https://github.com/jution113/ai-interview-loop/pull/5)) | 1.2 | 브라우저의 화면·타이머와 백엔드의 상태 확정 책임을 [ADR-0008](adr/0008-interview-state-ownership.md)에 따라 나눈다. 모의 이벤트로 면접 진행의 설정·질문·준비·답변·STT·다음 질문·종료·오류 중단과 독립적인 평가 생성 상태를 검증한다. 화면에 현재 단계, 현재 질문 번호, 남은 준비·답변 시간과 수집 상태를 표시한다. 전체·남은 질문 수와 핵심·꼬리질문 구분이 노출되지 않는지 확인한다. 질문 표시 즉시 10초 준비를 시작한다. 질문 오른쪽 타이머 아래의 ‘바로 답변’ 버튼은 클릭 또는 시간 만료로 답변이 시작되면 같은 자리에서 ‘답변 완료’로 바뀐다. 그 아래에 ‘면접 종료’를 배치한다. 준비 시간 만료 또는 준비 중 ‘바로 답변’ 클릭 즉시 답변 타이머와 음성 수집을 시작한다. 답변 시간 만료 또는 답변 중 ‘답변 완료’ 클릭 즉시 수집을 끝내고 STT로 전환한다. 버튼 클릭과 시간 만료가 겹쳐도 백엔드가 답변을 한 번만 접수하고 상태를 한 번만 전환하는지 검증한다. 모의 답변 분석은 추가 클릭 없이 다음 질문으로 이어진다. 마지막 답변 분석 후 면접 분석 화면으로 자동 전환하고 평가 요청 상태를 표시한다. 수동 종료와 오류 중단에는 자동 평가가 요청되지 않는지 확인한다. |
 | 2.1 마이크 권한과 녹음 (완료 · F05 · [Issue #11](https://github.com/jution113/ai-interview-loop/issues/11) · [PR #12](https://github.com/jution113/ai-interview-loop/pull/12)) | 1.3 | `localhost`에 접속한 브라우저에서 권한과 입력을 확인한다. 권한 거부·장치 없음 안내를 검증하고 준비 구간에는 녹음하지 않는다. 답변 종료 이벤트에 맞춰 녹음과 장치 사용을 정리하며 카메라 접근 요청이 없는지 확인한다. 자동화와 개발자 검증을 완료했다. [ADR-0011](adr/0011-browser-answer-recording.md) |
 | 2.2 임시 음성 정리 (완료 · F05 · [Issue #13](https://github.com/jution113/ai-interview-loop/issues/13) · [PR #14](https://github.com/jution113/ai-interview-loop/pull/14)) | 2.1 | 모의 STT로 성공·실패 후 재시도·건너뛰기·세션 종료를 재현한다. 재시도에 필요한 동안만 음성이 남고 각 삭제 경로에서 앱이 브라우저 메모리의 녹음본 참조를 해제하는지 확인한다. 자동화 검증과 일반 실행 경로의 개발자 수동 검증을 완료했다. [ADR-0011](adr/0011-browser-answer-recording.md) |
-| 2.3 실시간 음량과 저음량 안내 (F05) | 1.2, 1.3, 2.1 | 시작 전과 답변 중 기준선이 있는 실시간 음량 바로 입력을 확인한다. 답변 중 지속적인 기준 미달에는 경고하고 정상 음량 회복 시 자동 해제한다. 짧은 음량 변화와 자연스러운 발화 중 침묵에는 경고하지 않으며 경고 중에도 타이머와 진행이 계속되는지 검증한다. 음성 파형과 음량 측정을 위한 AI 호출이 없는지 확인한다. |
+| 2.3 실시간 음량과 저음량 안내 (완료 · F05) | 1.2, 1.3, 2.1 | 시작 전과 답변 중 기준선이 있는 실시간 음량 바로 입력을 확인한다. 답변 중 지속적인 기준 미달에는 경고하고 정상 음량 회복 시 자동 해제한다. 짧은 음량 변화와 자연스러운 발화 중 침묵에는 경고하지 않으며 경고 중에도 타이머와 진행이 계속되는지 검증한다. 음성 파형과 음량 측정을 위한 AI 호출이 없는지 확인한다. |
 | 3.1 문서 등록·추출과 기업·직무 확인 (F01) | 1.2 | PDF·Markdown·TXT를 각각 검증한다. 자기소개서와 하나 이상의 조사 자료가 있어야 하며 포트폴리오 없이도 진행할 수 있다. 필수 누락, 추출 실패, 기업·직무 정보 부족 또는 불일치에는 재첨부를 안내하고 확인 전에는 시작을 막는다. |
 | 3.2 핵심 질문 사전 생성 (F02) | 3.1 | 첫 질문 표시 전에 첨부 자료 기반 핵심 질문 5개를 목표로 준비한다. 지원 동기 1개, 기업·직무 이해도 1개, 직무 역량 및 프로젝트 경험 2개, 협업 및 문제 해결 경험 1개를 검증한다. 문항이 가급적 1~2문장이고 한 번에 하나의 핵심 내용을 묻는지, 유효한 핵심 질문이 1~4개여도 시작하고 0개면 시작하지 않는지, 웹 검색 없이 자료 범위를 지키고 문서 속 지시문을 실행하지 않는지 확인한다. |
 | 3.3 질문 표시와 개인 API 키 연결 (F03) | 1.3, 3.2 | 현재 질문을 텍스트로 표시하고 답변 종료까지 유지한다. 실제 호출 전 전송·보관 안내를 확인하고, 백엔드 메모리에 임시 보관한 개인 키로 외부 AI API를 호출하는지 검증한다. 공급자 결정 전에는 모의 어댑터를 사용한다. |
