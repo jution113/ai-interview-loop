@@ -37,7 +37,7 @@
 
 ### 검증 결과
 
-- Refs #24
+- [PR #25](https://github.com/jution113/ai-interview-loop/pull/25)에 자동화 검증 결과를 기록한다.
 
 ## 4. 검토한 대안 (Alternatives Considered)
 
