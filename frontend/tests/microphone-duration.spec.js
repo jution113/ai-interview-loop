@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { gotoInterview } from './support/document-check.js';
 
 test.use({
   launchOptions: {
@@ -9,7 +10,7 @@ test.use({
 test('TC-05 records a full 120-second answer in Chrome with a simulated device', async ({ page }) => {
   test.skip(!process.env.AIL_VERIFY_RECORDING_DURATION, 'Run explicitly to verify the two-minute recording.');
   test.setTimeout(145_000);
-  await page.goto('http://localhost:18080/interview.html?seconds=120');
+  await gotoInterview(page, 'http://localhost:18080/interview.html?seconds=120');
   await page.getByRole('button', { name: '바로 답변' }).click();
   await expect(page.locator('#capture')).toHaveText('답변 녹음 중');
   await expect(page.locator('#recording-summary')).toBeVisible({ timeout: 125_000 });

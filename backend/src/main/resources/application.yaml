@@ -6,3 +6,7 @@ spring:
       cache:
         cachecontrol:
           no-cache: true
+  servlet:
+    multipart:
+      max-file-size: 32MB
+      max-request-size: 96MB

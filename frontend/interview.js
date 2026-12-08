@@ -292,7 +292,7 @@ async function update(load) {
 function sync() {
   return update(async () => {
     if (id) return request(`${api}/${encodeURIComponent(id)}`);
-    const started = await request(api, { answerSeconds: Number(params.get('seconds')) });
+    const started = await request(api, { answerSeconds: Number(params.get('seconds')), checkId: params.get('checkId') });
     id = started.id;
     history.replaceState(null, '', `/interview.html?id=${id}`);
     return started;

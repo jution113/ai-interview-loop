@@ -3,9 +3,15 @@ import { expect, test } from '@playwright/test';
 async function startFromSetup(page, seconds = '60') {
   await page.goto('/');
   const file = { name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional') };
+  const companyRoleFile = {
+    name: 'company-role.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('기업명: 테스트 기업\n직무명: 테스트 직무\n'),
+  };
   await page.locator('#application').setInputFiles(file);
-  await page.locator('#research').setInputFiles(file);
+  await page.locator('#company-role').setInputFiles(companyRoleFile);
   await page.getByRole('radio', { name: new RegExp('^' + seconds + '초') }).check();
+  await expect(page.getByRole('button', { name: '면접 시작' })).toBeEnabled();
   await click(page, '면접 시작');
   await expect(page.locator('#phase')).toHaveText('준비');
 }
