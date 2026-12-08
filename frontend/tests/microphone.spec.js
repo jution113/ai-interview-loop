@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createLowLevelWarning } from '../microphone.js';
+import { gotoInterview } from './support/document-check.js';
 
 async function simulateMicrophone(page, failure) {
   await page.addInitScript(errorName => {
@@ -109,7 +110,7 @@ for (const automatic of [false, true]) {
   test(`TC-02–04 records and releases on ${automatic ? 'automatic' : 'manual'} transitions`, async ({ page }) => {
     await simulateMicrophone(page);
     await page.clock.install();
-    await page.goto('/interview.html?seconds=120');
+    await gotoInterview(page, '/interview.html?seconds=120');
     await expect(page.locator('#phase')).toHaveText('준비');
     expect(await actions(page)).toEqual(['request']);
 
@@ -144,7 +145,7 @@ for (const automatic of [false, true]) {
 
 test('TC-04 releases the live microphone on page exit', async ({ page }) => {
   await simulateMicrophone(page);
-  await page.goto('/interview.html?seconds=60');
+  await gotoInterview(page, '/interview.html?seconds=60');
   await page.getByRole('button', { name: '바로 답변' }).click();
   await expect(page.locator('#capture')).toHaveText('답변 녹음 중');
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
@@ -156,7 +157,7 @@ test('TC-04 releases the live microphone on page exit', async ({ page }) => {
 test('Issue #19 TC-01–03: monitors preparation and warns only on sustained low answer input', async ({ page }) => {
   await simulateMicrophone(page);
   await page.clock.install();
-  await page.goto('/interview.html?seconds=60');
+  await gotoInterview(page, '/interview.html?seconds=60');
   const meter = page.locator('#interview-volume');
   const status = page.locator('#volume-status');
   await expect(meter).toHaveAttribute('aria-valuenow', '50');
@@ -197,7 +198,7 @@ test('Issue #19 TC-01–03: monitors preparation and warns only on sustained low
 test('Issue #19 TC-04: measurement failure leaves answer recording available', async ({ page }) => {
   await simulateMicrophone(page);
   await page.addInitScript(() => { window.failMeter = true; });
-  await page.goto('/interview.html?seconds=60');
+  await gotoInterview(page, '/interview.html?seconds=60');
   await expect(page.locator('#volume-status')).toHaveText('마이크 음량을 측정할 수 없습니다.');
   await page.getByRole('button', { name: '바로 답변' }).click();
   await expect(page.locator('#capture')).toHaveText('답변 녹음 중');
@@ -225,7 +226,7 @@ test('TC-04 releases permission granted after the interview ends', async ({ page
       });
     });
   });
-  await page.goto('/interview.html?seconds=60');
+  await gotoInterview(page, '/interview.html?seconds=60');
   await page.getByRole('button', { name: '면접 종료' }).click();
   await expect(page.locator('#phase')).toHaveText('면접을 직접 종료했습니다.');
   await page.evaluate(() => window.grantMicrophone());

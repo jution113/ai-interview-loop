@@ -201,3 +201,12 @@ button:disabled { opacity: 0.6; cursor: default; }
   line-height: 1;
 }
 .setup-page .setup-file-remove:hover { background: #ffdad6; color: #93000a; }
+
+.company-role-summary {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--setup-surface);
+}
+.company-role-summary p { display: flex; gap: 0.4rem; margin: 0.15rem 0; }
+.company-role-summary strong { overflow-wrap: anywhere; }
