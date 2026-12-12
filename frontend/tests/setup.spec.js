@@ -38,7 +38,7 @@ test('TC-03 lists multiple research files and accepts an optional portfolio', as
   expect(await page.locator('#research').evaluate(input => Array.from(input.files, file => file.name))).toEqual(['role.txt']);
 });
 
-test('clears an optional portfolio and starts with the required files', async ({ page }) => {
+test('TC-03 clears an optional portfolio and starts with the required files (Issue #8)', async ({ page }) => {
   const portfolio = page.locator('#portfolio');
   const clear = page.getByRole('button', { name: 'portfolio.txt 삭제' });
   await expect(clear).toBeHidden();
@@ -74,7 +74,7 @@ test('marks required documents in red without a confirmation section', async ({ 
 });
 
 for (const seconds of [60, 90, 120]) {
-  test(`applies the ${seconds}-second answer limit`, async ({ page }) => {
+  test(`TC-06 applies the ${seconds}-second answer limit (Issue #2)`, async ({ page }) => {
     const duration = page.getByRole('group', { name: '답변 제한 시간' });
     await expect(duration.getByRole('radio', { name: '60초 기본' })).toBeChecked();
     await expect(duration.getByRole('radio')).toHaveCount(3);
