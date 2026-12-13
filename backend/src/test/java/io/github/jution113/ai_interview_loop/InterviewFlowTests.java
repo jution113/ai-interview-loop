@@ -1,7 +1,9 @@
 package io.github.jution113.ai_interview_loop;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -13,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.web.client.RestClient;
 
 import static io.github.jution113.ai_interview_loop.MockInterview.Event.*;
@@ -27,10 +31,25 @@ class InterviewFlowTests {
 	private int port;
 
 	private RestClient client;
+	private RestClient documentsClient;
 
 	@BeforeEach
 	void connect() {
 		client = RestClient.create("http://127.0.0.1:" + port + "/api/interviews");
+		documentsClient = RestClient.create("http://127.0.0.1:" + port + "/api/documents");
+	}
+
+	private UUID validCheckId() {
+		MultipartBodyBuilder builder = new MultipartBodyBuilder();
+		builder.part("application", "자기소개서 본문입니다.".getBytes(StandardCharsets.UTF_8))
+				.filename("application.txt").contentType(MediaType.TEXT_PLAIN);
+		builder.part("companyRole", "기업명: 테스트 기업\n직무명: 테스트 직무\n".getBytes(StandardCharsets.UTF_8))
+				.filename("company-role.txt").contentType(MediaType.TEXT_PLAIN);
+		Map<?, ?> response = documentsClient.post().uri("/check")
+				.contentType(MediaType.MULTIPART_FORM_DATA)
+				.body(builder.build())
+				.retrieve().body(Map.class);
+		return UUID.fromString((String) response.get("checkId"));
 	}
 
 	@Test
@@ -157,7 +176,7 @@ class InterviewFlowTests {
 	}
 
 	private MockInterview.State start(int seconds) {
-		return client.post().body(Map.of("answerSeconds", seconds))
+		return client.post().body(Map.of("answerSeconds", seconds, "checkId", validCheckId()))
 				.retrieve().body(MockInterview.State.class);
 	}
 

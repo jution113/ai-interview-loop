@@ -20,8 +20,11 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.apache.pdfbox:pdfbox:3.0.3'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	// RestClient의 멀티파트 요청 빌더(MultipartBodyBuilder)가 참조하는 최소 의존성.
+	testImplementation 'org.reactivestreams:reactive-streams:1.0.4'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

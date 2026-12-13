@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { gotoInterview } from './support/document-check.js';
 
 async function finishAnswer(page, options = '') {
-  await page.goto(`/interview.html?seconds=60${options}`);
+  await gotoInterview(page, `/interview.html?seconds=60${options}`);
   await page.getByRole('button', { name: '바로 답변' }).click();
   await expect(page.locator('#capture')).toHaveText('답변 녹음 중');
   await page.getByRole('button', { name: '답변 완료' }).click();

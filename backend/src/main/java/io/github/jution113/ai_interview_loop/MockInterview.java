@@ -14,6 +14,12 @@ class MockInterview {
 
 	private final UUID id = UUID.randomUUID();
 	private final int answerSeconds;
+	// 지원 자료 검사에서 넘어온 값. 현재 단계에서는 세션 메모리에 보관만 하고 질문 생성에는 사용하지 않는다.
+	private final String companyName;
+	private final String roleName;
+	private final String applicationText;
+	private final String companyRoleText;
+	private final String portfolioText;
 	private Phase phase = Phase.PREPARING;
 	private Evaluation evaluation = Evaluation.NOT_REQUESTED;
 	private int questionIndex;
@@ -22,8 +28,14 @@ class MockInterview {
 	private long version;
 	private Instant deadline;
 
-	MockInterview(int answerSeconds) {
+	MockInterview(int answerSeconds, String companyName, String roleName,
+			String applicationText, String companyRoleText, String portfolioText) {
 		this.answerSeconds = answerSeconds;
+		this.companyName = companyName;
+		this.roleName = roleName;
+		this.applicationText = applicationText;
+		this.companyRoleText = companyRoleText;
+		this.portfolioText = portfolioText;
 		this.deadline = Instant.now().plusSeconds(10);
 	}
 
