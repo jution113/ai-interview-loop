@@ -1,5 +1,7 @@
 plugins {
 	id 'java'
+	id 'jacoco'
+	id 'info.solidsoft.pitest' version '1.19.0'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -27,6 +29,30 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+	reports {
+		xml.required = true
+	}
+}
+
+def changedPitestClasses = providers.gradleProperty('changedPitestClasses')
+
+pitest {
+	targetClasses = changedPitestClasses.map { it.split(',').toList() }
+	targetTests = ["${project.group}.*"]
+	junit5PluginVersion = '1.2.3'
+	outputFormats = ['XML', 'HTML']
+	timestampedReports = false
+	failWhenNoMutations = false
+}
+
+tasks.named('pitest') {
+	onlyIf('changed backend classes were provided') {
+		changedPitestClasses.isPresent()
+	}
 }
 
 // Serve the browser files from the same Spring Boot process as the API.
