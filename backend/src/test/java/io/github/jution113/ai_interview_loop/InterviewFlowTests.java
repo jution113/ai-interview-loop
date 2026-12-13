@@ -126,7 +126,7 @@ class InterviewFlowTests {
 	}
 
 	@Test
-	@DisplayName("2.2 TC-03: skipped conversions keep acceptance distinct and cannot request evaluation alone")
+	@DisplayName("TC-03: skipped conversions keep acceptance distinct and cannot request evaluation alone (Issue #13)")
 	void skipsUnconvertedAnswers() {
 		MockInterview.State first = send(answering(start(60)), FINISH_ANSWER);
 		MockInterview.State second = send(first, ANALYSIS_SKIPPED);
@@ -145,7 +145,7 @@ class InterviewFlowTests {
 	}
 
 	@Test
-	@DisplayName("2.2 TC-02: analysis completion is version guarded and counts only once")
+	@DisplayName("TC-02: analysis completion is version guarded and counts only once (Issue #13)")
 	void countsSuccessfulConversionOnce() {
 		MockInterview.State analyzing = send(answering(start(60)), FINISH_ANSWER);
 		MockInterview.State next = send(analyzing, ANALYSIS_COMPLETED);

@@ -81,7 +81,7 @@ for (const [failure, message] of [
   });
 }
 
-test('Issue #19 setup mic check warns on sustained low volume and clears on recovery', async ({ page }) => {
+test('TC-07 TC-08 setup mic check warns on sustained low volume and clears on recovery or stop (Issue #19)', async ({ page }) => {
   await simulateMicrophone(page);
   await page.clock.install();
   await page.goto('/');
@@ -106,7 +106,7 @@ test('Issue #19 setup mic check warns on sustained low volume and clears on reco
 });
 
 for (const automatic of [false, true]) {
-  test(`TC-02–04 records and releases on ${automatic ? 'automatic' : 'manual'} transitions`, async ({ page }) => {
+  test(`TC-02 ${automatic ? 'TC-03 ' : ''}TC-04 records and releases on ${automatic ? 'automatic' : 'manual'} transitions (Issue #11)`, async ({ page }) => {
     await simulateMicrophone(page);
     await page.clock.install();
     await page.goto('/interview.html?seconds=120');
@@ -153,7 +153,7 @@ test('TC-04 releases the live microphone on page exit', async ({ page }) => {
   await expect(page.locator('#recording-summary')).toBeHidden();
 });
 
-test('Issue #19 TC-01–03: monitors preparation and warns only on sustained low answer input', async ({ page }) => {
+test('TC-01 TC-02 TC-03 monitors preparation and warns only on sustained low answer input (Issue #19)', async ({ page }) => {
   await simulateMicrophone(page);
   await page.clock.install();
   await page.goto('/interview.html?seconds=60');
@@ -194,7 +194,7 @@ test('Issue #19 TC-01–03: monitors preparation and warns only on sustained low
   expect(await page.evaluate(() => window.meterClosed)).toBe(1);
 });
 
-test('Issue #19 TC-04: measurement failure leaves answer recording available', async ({ page }) => {
+test('TC-04 measurement failure leaves answer recording available (Issue #19)', async ({ page }) => {
   await simulateMicrophone(page);
   await page.addInitScript(() => { window.failMeter = true; });
   await page.goto('/interview.html?seconds=60');
@@ -206,7 +206,7 @@ test('Issue #19 TC-04: measurement failure leaves answer recording available', a
   expect(await actions(page)).toEqual(['request', 'start', 'stop', 'release']);
 });
 
-test('Issue #19 TC-02–03: warning and recovery start at their continuous-time boundaries', () => {
+test('TC-02 TC-03 warning and recovery start at their continuous-time boundaries (Issue #19)', () => {
   const warning = createLowLevelWarning();
   for (let now = 0; now < 3000; now += 50) expect(warning(0, now)).toBe(false);
   expect(warning(0, 3000)).toBe(true);
